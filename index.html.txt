@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>電力緊急出場 図上訓練 タイム計測</title>
+<style>
+  :root {
+    --bg-color: #f4f6f9;
+    --card-bg: #ffffff;
+    --primary: #2f5597;
+    --p1: #4f81bd;
+    --p2: #9bbb59;
+    --p3: #f79646;
+    --p4: #8064a2;
+    --p5: #c0504d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    background-color: var(--bg-color);
+    margin: 0;
+    padding: 12px;
+    color: #222;
+  }
+  h1 {
+    font-size: 18px;
+    text-align: center;
+    margin: 4px 0 10px;
+    color: var(--primary);
+  }
+  .control-panel {
+    min-height: calc(100vh - 54px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .label {
+    font-size: 12px;
+    font-weight: bold;
+    color: #666;
+    margin-bottom: 4px;
+  }
+  .status-box {
+    height: 62px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.3;
+    background: #e6e6e6;
+    color: #000;
+    transition: background-color 0.2s;
+    overflow: hidden;
+  }
+  .address-box {
+    height: 76px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 16px;
+    background: #fffae6;
+    border: 2px solid #e0d6b3;
+    color: #787878;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.35;
+    overflow: hidden;
+  }
+  .address-active {
+    color: #b40000;
+    font-size: 23px;
+  }
+  .timer-display {
+    text-align: center;
+    font-size: 38px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    margin: 10px 0;
+    color: #222;
+  }
+  .main-btn {
+    width: 100%;
+    height: 120px;
+    padding: 16px 14px;
+    font-size: 23px;
+    font-weight: bold;
+    color: #fff;
+    background-color: #0070c0;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.18);
+    margin-bottom: 14px;
+    touch-action: manipulation;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.35;
+  }
+  .main-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+  }
+  .sub-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .sub-btn {
+    height: 58px;
+    padding: 8px 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-reset { background-color: #c00000; }
+  .btn-reroll { background-color: #2e75b6; }
+  .btn-replay { background-color: #009966; }
+  .scroll-hint {
+    text-align: center;
+    font-size: 12px;
+    color: #777;
+    padding: 4px 0 8px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    background: #dce3ec;
+    color: #333;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+  }
+  th {
+    background-color: var(--primary);
+    color: #fff;
+  }
+  td.addr-col { text-align: left; }
+  td.total-col { font-weight: bold; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-color {
+    width: 12px;
+    height: 12px;
+    display: inline-block;
+    border-radius: 2px;
+  }
+  .utility-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .util-btn {
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+    border: 1px solid #aaa;
+    background: #fff;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  canvas {
+    width: 100%;
+    height: 260px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<h1>【電力緊急出場 図上訓練 タイム計測】</h1>
+
+<div class="card control-panel">
+  <div>
+    <div class="label">現在の状態：</div>
+    <div id="statusBox" class="status-box">待機中（下のボタンを押すと所在が出題され、計測スタートします）</div>
+
+    <div class="label" style="margin-top: 12px;">出場先所在：</div>
+    <div id="addressBox" class="address-box">（計測開始時に新柴又駅から半径約1km圏内の都内住所が表示・読み上げされます）</div>
+  </div>
+
+  <div id="timerDisplay" class="timer-display">0.00 秒</div>
+
+  <div>
+    <button id="mainBtn" class="main-btn" onclick="nextStep()">▶ 訓練開始<br><span style="font-size:15px; font-weight:normal;">（所在出題＆読み上げ）</span></button>
+
+    <div class="sub-btns">
+      <button class="sub-btn btn-reset" onclick="resetCurrentTrial()">← 1回やり直し</button>
+      <button class="sub-btn btn-reroll" onclick="rerollAddress()">◆ 所在再抽選</button>
+      <button class="sub-btn btn-replay" onclick="replayAddress()">🔊 再読み上げ</button>
+    </div>
+  </div>
+</div>
+
+<div class="scroll-hint">▼ 実施記録・グラフは下にスクロール ▼</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('tableTab', this)">📋 実施記録</button>
+  <button class="tab-btn" onclick="switchTab('chartTab', this)">📊 グラフ推移</button>
+</div>
+
+<div id="tableTab" class="tab-content active card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>回数</th>
+          <th>実施日時</th>
+          <th>出題所在</th>
+          <th>１段階:指令番地特定</th>
+          <th>２段階:水利選定</th>
+          <th>３段階:距離・隊形</th>
+          <th>４段階:他隊部署位置（風位風速）</th>
+          <th>５段階:交通危険個所</th>
+          <th>累計(秒)</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+  <div class="utility-btns">
+    <button class="util-btn" onclick="exportCSV()">📥 CSVダウンロード</button>
+    <button class="util-btn" style="color:#c00000;" onclick="clearAllHistory()">🗑 全履歴削除</button>
+  </div>
+</div>
+
+<div id="chartTab" class="tab-content card">
+  <div style="font-size:14px; font-weight:bold; text-align:center; margin-bottom:6px;">図上訓練 段階別所要時間推移（秒）</div>
+  <canvas id="chartCanvas"></canvas>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-color" style="background:#4f81bd;"></span>１段階:指令番地特定</div>
+    <div class="legend-item"><span class="legend-color" style="background:#9bbb59;"></span>２段階:水利選定</div>
+    <div class="legend-item"><span class="legend-color" style="background:#f79646;"></span>３段階:距離・隊形</div>
+    <div class="legend-item"><span class="legend-color" style="background:#8064a2;"></span>４段階:他隊部署位置（風位風速）</div>
+    <div class="legend-item"><span class="legend-color" style="background:#c0504d;"></span>５段階:交通危険個所</div>
+  </div>
+</div>
+<script>
+const AREAS = [
+  "葛飾区|かつしかく|柴又|しばまた|1|1|23|15",
+  "葛飾区|かつしかく|柴又|しばまた|2|1|25|15",
+  "葛飾区|かつしかく|柴又|しばまた|3|1|31|16",
+  "葛飾区|かつしかく|柴又|しばまた|4|1|34|16",
+  "葛飾区|かつしかく|柴又|しばまた|5|1|34|16",
+  "葛飾区|かつしかく|柴又|しばまた|6|1|36|16",
+  "葛飾区|かつしかく|柴又|しばまた|7|1|20|15",
+  "葛飾区|かつしかく|鎌倉|かまくら|1|1|31|15",
+  "葛飾区|かつしかく|鎌倉|かまくら|2|1|25|14",
+  "葛飾区|かつしかく|鎌倉|かまくら|3|1|58|15",
+  "葛飾区|かつしかく|鎌倉|かまくら|4|1|42|15",
+  "葛飾区|かつしかく|細田|ほそだ|4|25|43|14",
+  "葛飾区|かつしかく|細田|ほそだ|5|1|28|14",
+  "葛飾区|かつしかく|高砂|たかさご|6|1|20|14",
+  "葛飾区|かつしかく|高砂|たかさご|7|1|26|14",
+  "江戸川区|えどがわく|北小岩|きたこいわ|3|1|25|15",
+  "江戸川区|えどがわく|北小岩|きたこいわ|4|1|39|15",
+  "江戸川区|えどがわく|北小岩|きたこいわ|5|1|37|15",
+  "江戸川区|えどがわく|北小岩|きたこいわ|6|1|54|15",
+  "江戸川区|えどがわく|北小岩|きたこいわ|7|1|35|15",
+  "江戸川区|えどがわく|北小岩|きたこいわ|8|1|29|15"
+];
+
+const PHASE_COLORS = ["#e6e6e6", "#4f81bd", "#9bbb59", "#f79646", "#8064a2", "#c0504d"];
+const PHASE_LABELS = [
+  "",
+  "１段階:指令番地特定",
+  "２段階:水利選定",
+  "３段階:距離・隊形",
+  "４段階:他隊部署位置（風位風速）",
+  "５段階:交通危険個所"
+];
+const STORAGE_KEY = "emergency_drill_records_v3";
+
+let currentPhase = 0;
+let startTime = 0;
+let lastLapTime = 0;
+let timerInterval = null;
+let lastSpeechText = "";
+let currentRecord = null;
+let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+function generateRandomAddress() {
+  const idx = Math.floor(Math.random() * AREAS.length);
+  const parts = AREAS[idx].split("|");
+  const ku = parts[0];
+  const kuRead = parts[1];
+  const cho = parts[2];
+  const choRead = parts[3];
+  const chome = parseInt(parts[4], 10);
+  const minBan = parseInt(parts[5], 10);
+  const maxBan = parseInt(parts[6], 10);
+  const maxGo = parseInt(parts[7], 10);
+
+  const ban = Math.floor(Math.random() * (maxBan - minBan + 1)) + minBan;
+  const go = Math.floor(Math.random() * maxGo) + 1;
+
+  const dispAddr = `${ku}${cho}${chome}丁目${ban}番${go}号`;
+  const speechText = `${kuRead}${choRead}、${chome}ちょうめ、${ban}ばん、${go}ごう`;
+  lastSpeechText = speechText;
+  return { dispAddr, speechText };
+}
+
+function speakAddressTwice(speechText) {
+  if (!speechText || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const uttr = new SpeechSynthesisUtterance(`訓練、${speechText}出火。${speechText}出火、終わり。`);
+  uttr.lang = "ja-JP";
+  uttr.rate = 1.05;
+  window.speechSynthesis.speak(uttr);
+}
+
+function formatDateTime(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  const h = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${y}/${m}/${d} ${h}:${min}`;
+}
+
+function updateStatus(text, bgColor, textColor) {
+  const box = document.getElementById("statusBox");
+  box.textContent = text;
+  box.style.backgroundColor = bgColor;
+  box.style.color = textColor;
+}
+
+function updateAddressBox(text, isActive) {
+  const box = document.getElementById("addressBox");
+  box.textContent = text;
+  if (isActive) {
+    box.classList.add("address-active");
+  } else {
+    box.classList.remove("address-active");
+  }
+}
+
+function startTimerDisplay() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    const elapsed = (performance.now() - startTime) / 1000;
+    document.getElementById("timerDisplay").textContent = `${elapsed.toFixed(2)} 秒`;
+  }, 50);
+}
+
+function nextStep() {
+  const now = performance.now();
+  const mainBtn = document.getElementById("mainBtn");
+
+  if (currentPhase === 0) {
+    const { dispAddr, speechText } = generateRandomAddress();
+    currentRecord = {
+      id: records.length + 1,
+      datetime: formatDateTime(new Date()),
+      address: dispAddr,
+      laps: new Array(5).fill(0),
+      total: 0
+    };
+
+    updateAddressBox(dispAddr, true);
+    speakAddressTwice(speechText);
+
+    startTime = now;
+    lastLapTime = now;
+    currentPhase = 1;
+    startTimerDisplay();
+
+    updateStatus(`計測中：【${PHASE_LABELS[1]}】`, PHASE_COLORS[1], "#fff");
+    mainBtn.innerHTML = `${PHASE_LABELS[1]} 完了<br><span style="font-size:15px; font-weight:normal;">タップして次へ</span>`;
+    mainBtn.style.backgroundColor = PHASE_COLORS[1];
+
+  } else if (currentPhase >= 1 && currentPhase <= 4) {
+    const lapSec = Number(((now - lastLapTime) / 1000).toFixed(2));
+    lastLapTime = now;
+    currentRecord.laps[currentPhase - 1] = lapSec;
+
+    currentPhase++;
+    updateStatus(`計測中：【${PHASE_LABELS[currentPhase]}】`, PHASE_COLORS[currentPhase], "#fff");
+    const nextAction = currentPhase === 5 ? "タップして計測終了" : "タップして次へ";
+    mainBtn.innerHTML = `${PHASE_LABELS[currentPhase]} 完了<br><span style="font-size:15px; font-weight:normal;">${nextAction}</span>`;
+    mainBtn.style.backgroundColor = PHASE_COLORS[currentPhase];
+
+  } else if (currentPhase === 5) {
+    clearInterval(timerInterval);
+    const lapSec = Number(((now - lastLapTime) / 1000).toFixed(2));
+    const totalSec = Number(((now - startTime) / 1000).toFixed(2));
+    currentRecord.laps[4] = lapSec;
+    currentRecord.total = totalSec;
+
+    document.getElementById("timerDisplay").textContent = `${totalSec.toFixed(2)} 秒`;
+    records.push(currentRecord);
+    saveAndRender();
+
+    currentPhase = 0;
+    currentRecord = null;
+    updateStatus(`【計測完了！】累計 ${totalSec.toFixed(2)}秒`, "#e2efda", "#006400");
+    mainBtn.innerHTML = `▶ 次の訓練を開始<br><span style="font-size:15px; font-weight:normal;">（所在出題＆読み上げ）</span>`;
+    mainBtn.style.backgroundColor = "#0070c0";
+  }
+}
+function rerollAddress() {
+  const { dispAddr, speechText } = generateRandomAddress();
+  updateAddressBox(dispAddr, true);
+  speakAddressTwice(speechText);
+  if (currentPhase > 0 && currentRecord) {
+    currentRecord.address = dispAddr;
+  }
+}
+
+function replayAddress() {
+  if (lastSpeechText) {
+    speakAddressTwice(lastSpeechText);
+  }
+}
+
+function resetCurrentTrial() {
+  clearInterval(timerInterval);
+  window.speechSynthesis.cancel();
+  const mainBtn = document.getElementById("mainBtn");
+
+  if (currentPhase > 0) {
+    currentPhase = 0;
+    currentRecord = null;
+  } else if (records.length > 0) {
+    const last = records[records.length - 1];
+    if (confirm(`直前の「第${last.id}回（${last.address}）」を削除してやり直しますか？`)) {
+      records.pop();
+      records.forEach((r, idx) => r.id = idx + 1);
+      saveAndRender();
+    }
+  }
+
+  lastSpeechText = "";
+  document.getElementById("timerDisplay").textContent = "0.00 秒";
+  updateAddressBox("（リセットされました。ボタンを押すと次の所在が出題されます）", false);
+  updateStatus("【リセット完了】待機中（ボタンを押すと再スタートします）", "#e6e6e6", "#000");
+  mainBtn.innerHTML = `▶ 訓練開始<br><span style="font-size:15px; font-weight:normal;">（所在出題＆読み上げ）</span>`;
+  mainBtn.style.backgroundColor = "#0070c0";
+}
+
+function saveAndRender() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  renderTable();
+  drawChart();
+}
+
+function renderTable() {
+  const tbody = document.getElementById("historyBody");
+  tbody.innerHTML = "";
+  [...records].reverse().forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>第${r.id}回</td>
+      <td>${r.datetime}</td>
+      <td class="addr-col">${r.address}</td>
+      <td>${r.laps[0].toFixed(2)}</td>
+      <td>${r.laps[1].toFixed(2)}</td>
+      <td>${r.laps[2].toFixed(2)}</td>
+      <td>${r.laps[3].toFixed(2)}</td>
+      <td>${r.laps[4].toFixed(2)}</td>
+      <td class="total-col">${r.total.toFixed(2)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function drawChart() {
+  const canvas = document.getElementById("chartCanvas");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width;
+  const h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (records.length === 0) {
+    ctx.fillStyle = "#888";
+    ctx.font = "14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("計測データがありません", w / 2, h / 2);
+    return;
+  }
+
+  const displayRecords = records.slice(-10);
+  const padLeft = 36, padRight = 16, padTop = 20, padBottom = 30;
+  const chartW = w - padLeft - padRight;
+  const chartH = h - padTop - padBottom;
+
+  const maxTotal = Math.max(...displayRecords.map(r => r.total), 10);
+  const yMax = Math.ceil(maxTotal / 10) * 10;
+
+  ctx.strokeStyle = "#e0e0e0";
+  ctx.fillStyle = "#666";
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 5; i++) {
+    const val = (yMax / 5) * i;
+    const y = padTop + chartH - (val / yMax) * chartH;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(w - padRight, y);
+    ctx.stroke();
+    ctx.fillText(Math.round(val) + "s", padLeft - 4, y + 4);
+  }
+
+  const stepX = chartW / displayRecords.length;
+  const barW = Math.min(stepX * 0.6, 36);
+
+  displayRecords.forEach((r, idx) => {
+    const x = padLeft + stepX * idx + (stepX - barW) / 2;
+    let currentY = padTop + chartH;
+
+    r.laps.forEach((lap, pIdx) => {
+      const barH = (lap / yMax) * chartH;
+      currentY -= barH;
+      ctx.fillStyle = PHASE_COLORS[pIdx + 1];
+      ctx.fillRect(x, currentY, barW, barH);
+    });
+
+    ctx.fillStyle = "#222";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(r.total.toFixed(1), x + barW / 2, currentY - 4);
+
+    ctx.fillStyle = "#444";
+    ctx.font = "11px sans-serif";
+    ctx.fillText(`第${r.id}回`, x + barW / 2, padTop + chartH + 16);
+  });
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById(tabId).classList.add("active");
+  btn.classList.add("active");
+  if (tabId === "chartTab") drawChart();
+}
+
+function exportCSV() {
+  if (records.length === 0) return alert("出力するデータがありません。");
+  let csv = "\uFEFF試行回数,実施日時,出題所在,１段階:指令番地特定,２段階:水利選定,３段階:距離・隊形,４段階:他隊部署位置（風位風速）,５段階:交通危険個所,累計時間(秒)\n";
+  records.forEach(r => {
+    csv += `第${r.id}回,${r.datetime},${r.address},${r.laps.join(",")},${r.total}\n`;
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `図上訓練計測結果_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAllHistory() {
+  if (records.length === 0) return;
+  if (confirm("保存されているすべての計測履歴を削除しますか？")) {
+    records = [];
+    saveAndRender();
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    nextStep();
+  }
+});
+
+renderTable();
+</script>
+</body>
+</html>
